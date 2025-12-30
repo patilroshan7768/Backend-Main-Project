@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+openai-whisper
+transformers
+torch
+sentencepiece
+protobuf
+
+faster-whisper
+numpy<2.0

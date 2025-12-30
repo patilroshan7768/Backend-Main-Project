@@ -1,18 +1,24 @@
+console.log("✅ aiRoutes.js loaded");
+
 const express = require("express");
 const router = express.Router();
+const multer = require("multer");
+
 const { authenticate } = require("../middlewares/auth");
 const {
   summarize,
   generateQuiz,
   transcribe,
 } = require("../controllers/aiController");
-const { logAction } = require("../utils/logger");
+
+// Multer config for audio uploads
+const upload = multer({ dest: "uploads/" });
 
 /**
  * @swagger
  * /api/ai/summarize:
  *   post:
- *     summary: Summarize text using GPT-4 (placeholder)
+ *     summary: Summarize text using AI (BART / T5)
  *     tags: [AI]
  *     security:
  *       - bearerAuth: []
@@ -26,34 +32,28 @@ const { logAction } = require("../utils/logger");
  *               text:
  *                 type: string
  *                 description: Text to summarize
- *                 example: "Artificial Intelligence makes learning personalized and adaptive."
+ *                 example: "Artificial Intelligence enables personalized learning experiences."
  *     responses:
  *       200:
  *         description: Successfully summarized text
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 summary:
- *                   type: string
- *                   example: "AI improves personalized learning."
  */
-router.post("/summarize", authenticate, async (req, res) => {
-  await summarize(req, res);
-  if (res.statusCode === 200) {
-    await logAction(req.user.id, "ai_summarize", "success");
-  }
+
+router.get("/test", (req, res) => {
+  res.json({ success: true, message: "AI route test working" });
 });
+
+
+router.post(
+  "/summarize",
+  authenticate,
+  summarize
+);
 
 /**
  * @swagger
  * /api/ai/quiz:
  *   post:
- *     summary: Generate quiz questions (GPT-4 placeholder)
+ *     summary: Generate quiz questions from text using AI
  *     tags: [AI]
  *     security:
  *       - bearerAuth: []
@@ -66,39 +66,23 @@ router.post("/summarize", authenticate, async (req, res) => {
  *             properties:
  *               text:
  *                 type: string
- *                 description: Input text for generating quiz questions
- *                 example: "Explain the importance of Artificial Intelligence in education."
+ *                 description: Input text for quiz generation
+ *                 example: "Artificial Intelligence in education"
  *     responses:
  *       200:
  *         description: Successfully generated quiz
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 questions:
- *                   type: array
- *                   items:
- *                     type: string
- *                   example:
- *                     - "What is Artificial Intelligence?"
- *                     - "How does AI improve learning efficiency?"
  */
-router.post("/quiz", authenticate, async (req, res) => {
-  await generateQuiz(req, res);
-  if (res.statusCode === 200) {
-    await logAction(req.user.id, "ai_quiz_generated", "success");
-  }
-});
+router.post(
+  "/quiz",
+  authenticate,
+  generateQuiz
+);
 
 /**
  * @swagger
  * /api/ai/transcribe:
  *   post:
- *     summary: Transcribe audio file using Whisper (placeholder)
+ *     summary: Transcribe audio file using Whisper AI
  *     tags: [AI]
  *     security:
  *       - bearerAuth: []
@@ -109,30 +93,19 @@ router.post("/quiz", authenticate, async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               audio:
+ *               file:
  *                 type: string
  *                 format: binary
  *                 description: Audio file to be transcribed
  *     responses:
  *       200:
  *         description: Successfully transcribed audio
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 transcript:
- *                   type: string
- *                   example: "This is a sample transcribed text."
  */
-router.post("/transcribe", authenticate, async (req, res) => {
-  await transcribe(req, res);
-  if (res.statusCode === 200) {
-    await logAction(req.user.id, "ai_transcribe", "success");
-  }
-});
+router.post(
+  "/transcribe",
+  authenticate,
+  upload.single("file"),
+  transcribe
+);
 
 module.exports = router;

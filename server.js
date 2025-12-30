@@ -18,6 +18,11 @@ const Course = require("./src/models/Course");
 const Log = require("./src/models/Log");
 
 const app = express();
+app.use((req, res, next) => {
+  console.log("➡️ Incoming request:", req.method, req.originalUrl);
+  next();
+});
+
 const PORT = process.env.PORT || 3000;
 
 // Middleware
@@ -94,5 +99,8 @@ const startServer = async () => {
 };
 
 startServer();
+
+console.log("JWT_SECRET:", process.env.JWT_SECRET);
+
 
 module.exports = app;
