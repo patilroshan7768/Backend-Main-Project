@@ -19,13 +19,27 @@ const transcribe = async (req, res) => {
       });
     }
 
+    console.log("📥 Received file:", req.file);
+
     const formData = new FormData();
-    formData.append("file", fs.createReadStream(req.file.path));
+
+    // ✅ FIXED: Send filename + correct MIME type
+    formData.append("file", fs.createReadStream(req.file.path), {
+      filename: req.file.originalname,
+      contentType: req.file.mimetype,
+    });
 
     const response = await axios.post(
       `${AI_BASE_URL}/transcribe`,
       formData,
-      { headers: formData.getHeaders() }
+      {
+        headers: {
+          ...formData.getHeaders(),
+        },
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity,
+        timeout: 60000,
+      }
     );
 
     // Optional: log action
@@ -36,24 +50,26 @@ const transcribe = async (req, res) => {
     // Delete uploaded file after processing
     fs.unlinkSync(req.file.path);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Audio transcribed successfully",
       data: response.data,
     });
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({
+    console.error("❌ Transcription Error:", error.response?.data || error.message);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to transcribe audio",
-      error: error.message,
+      error: error.response?.data || error.message,
     });
   }
 };
 
+
 /**
- * 📝 SUMMARIZE TEXT (BART / T5)
+ * 📝 SUMMARIZE TEXT
  * Expects: JSON { text }
  */
 const summarize = async (req, res) => {
@@ -74,17 +90,20 @@ const summarize = async (req, res) => {
         headers: {
           "Content-Type": "text/plain",
         },
+        timeout: 60000,
       }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Text summarized successfully",
       data: response.data,
     });
 
   } catch (error) {
-    res.status(500).json({
+    console.error("❌ Summarization Error:", error.response?.data || error.message);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to summarize text",
       error: error.response?.data || error.message,
@@ -93,9 +112,8 @@ const summarize = async (req, res) => {
 };
 
 
-
 /**
- * ❓ GENERATE QUIZ (T5 Question Generator)
+ * ❓ GENERATE QUIZ
  * Expects: JSON { text }
  */
 const generateQuiz = async (req, res) => {
@@ -111,25 +129,29 @@ const generateQuiz = async (req, res) => {
 
     const response = await axios.post(
       `${AI_BASE_URL}/generate-quiz`,
-      { text }
+      { text },
+      {
+        timeout: 60000,
+      }
     );
 
     if (req.user) {
       await logAction(req.user.id, "ai_generate_quiz", "success");
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Quiz generated successfully",
       data: response.data,
     });
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({
+    console.error("❌ Quiz Error:", error.response?.data || error.message);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to generate quiz",
-      error: error.message,
+      error: error.response?.data || error.message,
     });
   }
 };
